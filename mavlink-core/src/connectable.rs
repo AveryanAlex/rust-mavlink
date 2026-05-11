@@ -1,51 +1,68 @@
+#![cfg_attr(
+    any(
+        target_arch = "wasm32",
+        not(any(
+            feature = "transport-tcp",
+            feature = "transport-udp",
+            feature = "transport-direct-serial",
+            feature = "transport-file"
+        ))
+    ),
+    allow(unused_variables)
+)]
+
 use core::fmt::Display;
 use std::io;
+#[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
 use std::path::PathBuf;
 
-#[cfg(feature = "transport-direct-serial")]
+#[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
 use crate::connection::direct_serial::config::SerialConfig;
+#[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
 use crate::connection::file::config::FileConfig;
-#[cfg(feature = "transport-tcp")]
+#[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
 use crate::connection::tcp::config::{TcpConfig, TcpMode};
-#[cfg(feature = "transport-udp")]
+#[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
 use crate::connection::udp::config::{UdpConfig, UdpMode};
 
 /// A parsed MAVLink connection address
 pub enum ConnectionAddress {
     /// TCP client or server address
-    #[cfg(feature = "transport-tcp")]
+    #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
     Tcp(TcpConfig),
     /// UDP client, server or broadcast address
-    #[cfg(feature = "transport-udp")]
+    #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
     Udp(UdpConfig),
     /// Serial port address
-    #[cfg(feature = "transport-direct-serial")]
+    #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
     Serial(SerialConfig),
     /// File input address
+    #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
     File(FileConfig),
 }
 
-#[cfg(feature = "transport-tcp")]
+#[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
 impl From<TcpConfig> for ConnectionAddress {
     fn from(value: TcpConfig) -> Self {
         Self::Tcp(value)
     }
 }
 
-#[cfg(feature = "transport-udp")]
+#[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
 impl From<UdpConfig> for ConnectionAddress {
     fn from(value: UdpConfig) -> Self {
         Self::Udp(value)
     }
 }
 
-#[cfg(feature = "transport-direct-serial")]
+#[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
 impl From<SerialConfig> for ConnectionAddress {
     fn from(value: SerialConfig) -> Self {
         Self::Serial(value)
     }
 }
 
+#[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
 impl From<FileConfig> for ConnectionAddress {
     fn from(value: FileConfig) -> Self {
         Self::File(value)
@@ -55,13 +72,24 @@ impl From<FileConfig> for ConnectionAddress {
 impl Display for ConnectionAddress {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             Self::Tcp(connectable) => write!(f, "{connectable}"),
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             Self::Udp(connectable) => write!(f, "{connectable}"),
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             Self::Serial(connectable) => write!(f, "{connectable}"),
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             Self::File(connectable) => write!(f, "{connectable}"),
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 }
@@ -89,9 +117,9 @@ impl ConnectionAddress {
             io::ErrorKind::AddrNotAvailable,
             "Protocol unsupported",
         ))?;
-        let conn = match protocol {
-            #[cfg(feature = "transport-direct-serial")]
-            "serial" => {
+        match protocol {
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
+            "serial" => Ok({
                 let (port_name, baud) = address.split_once(':').ok_or(io::Error::new(
                     io::ErrorKind::AddrNotAvailable,
                     "Incomplete port settings",
@@ -102,18 +130,18 @@ impl ConnectionAddress {
                         io::Error::new(io::ErrorKind::AddrNotAvailable, "Invalid baud rate")
                     })?,
                 ))
-            }
-            #[cfg(feature = "transport-tcp")]
+            }),
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             "tcpin" | "tcpout" => {
                 let mode = if protocol == "tcpout" {
                     TcpMode::TcpOut
                 } else {
                     TcpMode::TcpIn
                 };
-                Self::Tcp(TcpConfig::new(address.to_string(), mode))
+                Ok(Self::Tcp(TcpConfig::new(address.to_string(), mode)))
             }
-            #[cfg(feature = "transport-udp")]
-            "udpin" | "udpout" | "udpbcast" => Self::Udp(UdpConfig::new(
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
+            "udpin" | "udpout" | "udpbcast" => Ok(Self::Udp(UdpConfig::new(
                 address.to_string(),
                 match protocol {
                     "udpin" => UdpMode::Udpin,
@@ -121,15 +149,13 @@ impl ConnectionAddress {
                     "udpbcast" => UdpMode::UdpBroadcast,
                     _ => unreachable!(),
                 },
+            ))),
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
+            "file" => Ok(Self::File(FileConfig::new(PathBuf::from(address)))),
+            _ => Err(io::Error::new(
+                io::ErrorKind::AddrNotAvailable,
+                "Protocol unsupported",
             )),
-            "file" => Self::File(FileConfig::new(PathBuf::from(address))),
-            _ => {
-                return Err(io::Error::new(
-                    io::ErrorKind::AddrNotAvailable,
-                    "Protocol unsupported",
-                ));
-            }
-        };
-        Ok(conn)
+        }
     }
 }

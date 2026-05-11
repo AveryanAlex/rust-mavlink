@@ -124,13 +124,24 @@ impl AsyncConnectable for ConnectionAddress {
         M: Message + Sync + Send,
     {
         match self {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             Self::Tcp(connectable) => connectable.connect_async::<M>().await,
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             Self::Udp(connectable) => connectable.connect_async::<M>().await,
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             Self::Serial(connectable) => connectable.connect_async::<M>().await,
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             Self::File(connectable) => connectable.connect_async::<M>().await,
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 }

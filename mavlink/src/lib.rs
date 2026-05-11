@@ -10,11 +10,12 @@
 //!
 //! - `std`: Enables the usage of `std` in `mavlink`, enabled by default, this can be disabled for embedded applications.
 //! - `transport-direct-serial`: Enable serial MAVLink connections, enabled by default.
+//! - `transport-file`: Enable file MAVLink connections on native targets, enabled by default.
 //! - `transport-udp`: Enables UDP based MAVLink connections, enabled by default.
 //! - `transport-tcp`: Enables TCP based MAVLink connections, enabled by default.
 //! - `mav2-message-signing`: Enable support for [MAVLink 2 message signing]
 //! - `embedded`: Enables embedded support using the [embedded-io] crate, incompatible with `tokio`.
-//! - `tokio`: Enable support for asynchronous I/O using [tokio], incompatible with `embedded`.
+//! - `tokio`: Enable transport-agnostic asynchronous I/O using [tokio], incompatible with `embedded`.
 //! - `serde`: Enables [serde] support in generated message sets, enabled by default.
 //! - `format-generated-code`: Generated MAVLink message set code will be formatted, requires `rustfmt` to be installed, enabled by default.
 //! - `mav2-message-extensions`: Generated MAVLink message set code will include [MAVLink 2 message extensions].

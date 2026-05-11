@@ -1,6 +1,6 @@
 [workspace]
 members = ["mavlink", "mavlink-bindgen", "mavlink-core"]
-resolver = "1"
+resolver = "2"
 
 [workspace.dependencies]
 crc-any = { version = "2.3.5", default-features = false }

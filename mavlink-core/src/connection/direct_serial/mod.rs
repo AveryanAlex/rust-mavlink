@@ -1,7 +1,7 @@
 pub mod config;
 mod sync;
 
-#[cfg(feature = "tokio")]
+#[cfg(all(feature = "tokio", not(target_arch = "wasm32")))]
 mod r#async;
 
 pub use sync::SerialConnection;

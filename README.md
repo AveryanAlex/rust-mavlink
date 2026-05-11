@@ -85,6 +85,7 @@ Transport and runtime:
 - `std`
 - `tokio`
 - `transport-direct-serial`
+- `transport-file`
 - `transport-tcp`
 - `transport-udp`
 
@@ -122,6 +123,30 @@ Dialects:
 - `dialect-uavionix`
 
 Note that `std` and `embedded` features are mutually exclusive.
+
+### Browser Wasm (`wasm32-unknown-unknown`)
+
+For browser wasm, disable default features and select only the dialect plus the
+transport-agnostic runtime you need. Native file, TCP, UDP and serial transport
+modules are not compiled on `wasm32` targets.
+
+Minimal message/codec check:
+
+```sh
+cargo check -p mavlink --target wasm32-unknown-unknown --no-default-features --features "std,dialect-minimal"
+```
+
+Minimal async traits and async frame I/O helpers without native transports:
+
+```sh
+cargo check -p mavlink --target wasm32-unknown-unknown --no-default-features --features "tokio,dialect-minimal"
+```
+
+On native targets, `tokio` keeps the existing async TCP/UDP/file/serial
+constructors available when the corresponding transport feature is enabled. On
+`wasm32`, those native transport constructors and dependencies are cfg-gated
+out, so injected/custom transports can use the codec and async traits without
+pulling sockets, serial ports or filesystem support.
 
 ## Examples
 

@@ -42,6 +42,7 @@ ts-rs = { version = "11.0.1", optional = true }
 [features]
 default = [
     "std",
+    "transport-file",
     "transport-tcp",
     "transport-udp",
     "transport-direct-serial",
@@ -51,6 +52,7 @@ default = [
     "format-generated-code",
 ]
 
+transport-file = ["mavlink-core/transport-file"]
 transport-tcp = ["mavlink-core/transport-tcp"]
 transport-udp = ["mavlink-core/transport-udp"]
 transport-direct-serial = ["mavlink-core/transport-direct-serial"]
@@ -82,7 +84,7 @@ dialect-uavionix = []
 
 std = ["mavlink-core/std"]
 embedded = ["mavlink-core/embedded"]
-tokio = ["mavlink-core/tokio"]
+tokio = ["std", "mavlink-core/tokio"]
 serde = [
     "bitflags/serde",
     "dep:serde",

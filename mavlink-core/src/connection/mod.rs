@@ -1,21 +1,29 @@
 mod sync;
 
-#[cfg(feature = "transport-tcp")]
+#[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
 pub mod tcp;
 
-#[cfg(feature = "transport-udp")]
+#[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
 pub mod udp;
 
-#[cfg(feature = "transport-direct-serial")]
+#[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
 pub mod direct_serial;
 
+#[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
 pub mod file;
 
+#[cfg(any(
+    all(feature = "transport-tcp", not(target_arch = "wasm32")),
+    all(feature = "transport-udp", not(target_arch = "wasm32"))
+))]
 use std::io;
 pub use sync::{Connectable, Connection, MavConnection, connect};
 
 /// Returns the socket address for the given address.
-#[cfg(any(feature = "transport-tcp", feature = "transport-udp"))]
+#[cfg(any(
+    all(feature = "transport-tcp", not(target_arch = "wasm32")),
+    all(feature = "transport-udp", not(target_arch = "wasm32"))
+))]
 pub(crate) fn get_socket_addr<T: std::net::ToSocketAddrs>(
     address: &T,
 ) -> Result<std::net::SocketAddr, io::Error> {

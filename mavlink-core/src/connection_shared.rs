@@ -1,3 +1,16 @@
+#![cfg_attr(
+    any(
+        target_arch = "wasm32",
+        not(any(
+            feature = "transport-tcp",
+            feature = "transport-udp",
+            feature = "transport-direct-serial",
+            feature = "transport-file"
+        ))
+    ),
+    allow(dead_code)
+)]
+
 use core::sync::atomic::{AtomicU8, Ordering};
 
 #[cfg(feature = "std")]

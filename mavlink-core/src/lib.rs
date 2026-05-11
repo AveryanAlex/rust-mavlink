@@ -153,16 +153,20 @@ mod connection_shared;
 #[cfg(any(feature = "std", feature = "tokio"))]
 pub use connectable::ConnectionAddress;
 
-#[cfg(feature = "transport-direct-serial")]
+#[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
 pub use connection::direct_serial::config::SerialConfig;
 
-#[cfg(feature = "transport-tcp")]
+#[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
 pub use connection::tcp::config::{TcpConfig, TcpMode};
 
-#[cfg(feature = "transport-udp")]
+#[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
 pub use connection::udp::config::{UdpConfig, UdpMode};
 
-#[cfg(feature = "std")]
+#[cfg(all(
+    feature = "std",
+    feature = "transport-file",
+    not(target_arch = "wasm32")
+))]
 pub use connection::file::config::FileConfig;
 
 /// Maximum size of any MAVLink frame in bytes.

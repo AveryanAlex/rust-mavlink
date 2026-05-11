@@ -1,16 +1,30 @@
+#![cfg_attr(
+    any(
+        target_arch = "wasm32",
+        not(any(
+            feature = "transport-tcp",
+            feature = "transport-udp",
+            feature = "transport-direct-serial",
+            feature = "transport-file"
+        ))
+    ),
+    allow(dead_code, unused_variables)
+)]
+
 use core::fmt::Display;
 use core::marker::PhantomData;
 use std::io;
 
-#[cfg(feature = "transport-tcp")]
+#[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
 use super::tcp::TcpConnection;
 
-#[cfg(feature = "transport-udp")]
+#[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
 use super::udp::UdpConnection;
 
-#[cfg(feature = "transport-direct-serial")]
+#[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
 use super::direct_serial::SerialConnection;
 
+#[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
 use super::file::FileConnection;
 
 #[cfg(feature = "mav2-message-signing")]
@@ -120,12 +134,13 @@ pub struct Connection<M: Message> {
 }
 
 enum ConnectionInner {
-    #[cfg(feature = "transport-tcp")]
+    #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
     Tcp(TcpConnection),
-    #[cfg(feature = "transport-udp")]
+    #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
     Udp(UdpConnection),
-    #[cfg(feature = "transport-direct-serial")]
+    #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
     Serial(SerialConnection),
+    #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
     File(FileConnection),
 }
 
@@ -138,27 +153,28 @@ impl<M: Message> Connection<M> {
     }
 }
 
-#[cfg(feature = "transport-tcp")]
+#[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
 impl<M: Message> From<TcpConnection> for Connection<M> {
     fn from(value: TcpConnection) -> Self {
         Self::new(ConnectionInner::Tcp(value))
     }
 }
 
-#[cfg(feature = "transport-udp")]
+#[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
 impl<M: Message> From<UdpConnection> for Connection<M> {
     fn from(value: UdpConnection) -> Self {
         Self::new(ConnectionInner::Udp(value))
     }
 }
 
-#[cfg(feature = "transport-direct-serial")]
+#[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
 impl<M: Message> From<SerialConnection> for Connection<M> {
     fn from(value: SerialConnection) -> Self {
         Self::new(ConnectionInner::Serial(value))
     }
 }
 
+#[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
 impl<M: Message> From<FileConnection> for Connection<M> {
     fn from(value: FileConnection) -> Self {
         Self::new(ConnectionInner::File(value))
@@ -168,137 +184,225 @@ impl<M: Message> From<FileConnection> for Connection<M> {
 impl<M: Message> MavConnection<M> for Connection<M> {
     fn recv(&self) -> Result<(MavHeader, M), MessageReadError> {
         match &self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => <TcpConnection as MavConnection<M>>::recv(conn),
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => <UdpConnection as MavConnection<M>>::recv(conn),
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => <SerialConnection as MavConnection<M>>::recv(conn),
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => <FileConnection as MavConnection<M>>::recv(conn),
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 
     fn recv_raw(&self) -> Result<MAVLinkMessageRaw, MessageReadError> {
         match &self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => <TcpConnection as MavConnection<M>>::recv_raw(conn),
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => <UdpConnection as MavConnection<M>>::recv_raw(conn),
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => <SerialConnection as MavConnection<M>>::recv_raw(conn),
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => <FileConnection as MavConnection<M>>::recv_raw(conn),
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 
     fn try_recv(&self) -> Result<(MavHeader, M), MessageReadError> {
         match &self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => <TcpConnection as MavConnection<M>>::try_recv(conn),
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => <UdpConnection as MavConnection<M>>::try_recv(conn),
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => <SerialConnection as MavConnection<M>>::try_recv(conn),
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => <FileConnection as MavConnection<M>>::try_recv(conn),
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 
     fn send(&self, header: &MavHeader, data: &M) -> Result<usize, MessageWriteError> {
         match &self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => {
                 <TcpConnection as MavConnection<M>>::send(conn, header, data)
             }
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => {
                 <UdpConnection as MavConnection<M>>::send(conn, header, data)
             }
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => {
                 <SerialConnection as MavConnection<M>>::send(conn, header, data)
             }
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => {
                 <FileConnection as MavConnection<M>>::send(conn, header, data)
             }
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 
     fn set_protocol_version(&mut self, version: MavlinkVersion) {
         match &mut self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => {
                 <TcpConnection as MavConnection<M>>::set_protocol_version(conn, version);
             }
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => {
                 <UdpConnection as MavConnection<M>>::set_protocol_version(conn, version);
             }
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => {
                 <SerialConnection as MavConnection<M>>::set_protocol_version(conn, version);
             }
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => {
                 <FileConnection as MavConnection<M>>::set_protocol_version(conn, version);
             }
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 
     fn protocol_version(&self) -> MavlinkVersion {
         match &self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => {
                 <TcpConnection as MavConnection<M>>::protocol_version(conn)
             }
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => {
                 <UdpConnection as MavConnection<M>>::protocol_version(conn)
             }
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => {
                 <SerialConnection as MavConnection<M>>::protocol_version(conn)
             }
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => {
                 <FileConnection as MavConnection<M>>::protocol_version(conn)
             }
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 
     fn set_allow_recv_any_version(&mut self, allow: bool) {
         match &mut self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => {
                 <TcpConnection as MavConnection<M>>::set_allow_recv_any_version(conn, allow);
             }
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => {
                 <UdpConnection as MavConnection<M>>::set_allow_recv_any_version(conn, allow);
             }
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => {
                 <SerialConnection as MavConnection<M>>::set_allow_recv_any_version(conn, allow);
             }
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => {
                 <FileConnection as MavConnection<M>>::set_allow_recv_any_version(conn, allow);
             }
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 
     fn allow_recv_any_version(&self) -> bool {
         match &self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => {
                 <TcpConnection as MavConnection<M>>::allow_recv_any_version(conn)
             }
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => {
                 <UdpConnection as MavConnection<M>>::allow_recv_any_version(conn)
             }
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => {
                 <SerialConnection as MavConnection<M>>::allow_recv_any_version(conn)
             }
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => {
                 <FileConnection as MavConnection<M>>::allow_recv_any_version(conn)
             }
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 
@@ -306,21 +410,32 @@ impl<M: Message> MavConnection<M> for Connection<M> {
     fn setup_signing(&mut self, signing_data: Option<SigningConfig>) {
         let mut signing_data = signing_data;
         match &mut self.inner {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             ConnectionInner::Tcp(conn) => {
                 <TcpConnection as MavConnection<M>>::setup_signing(conn, signing_data.take());
             }
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             ConnectionInner::Udp(conn) => {
                 <UdpConnection as MavConnection<M>>::setup_signing(conn, signing_data.take());
             }
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             ConnectionInner::Serial(conn) => {
                 <SerialConnection as MavConnection<M>>::setup_signing(conn, signing_data.take());
             }
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             ConnectionInner::File(conn) => {
                 <FileConnection as MavConnection<M>>::setup_signing(conn, signing_data.take());
             }
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 }
@@ -367,13 +482,24 @@ impl Connectable for ConnectionAddress {
         M: Message,
     {
         match self {
-            #[cfg(feature = "transport-tcp")]
+            #[cfg(all(feature = "transport-tcp", not(target_arch = "wasm32")))]
             Self::Tcp(config) => config.connect::<M>(),
-            #[cfg(feature = "transport-udp")]
+            #[cfg(all(feature = "transport-udp", not(target_arch = "wasm32")))]
             Self::Udp(config) => config.connect::<M>(),
-            #[cfg(feature = "transport-direct-serial")]
+            #[cfg(all(feature = "transport-direct-serial", not(target_arch = "wasm32")))]
             Self::Serial(config) => config.connect::<M>(),
+            #[cfg(all(feature = "transport-file", not(target_arch = "wasm32")))]
             Self::File(config) => config.connect::<M>(),
+            #[cfg(any(
+                target_arch = "wasm32",
+                not(any(
+                    feature = "transport-tcp",
+                    feature = "transport-udp",
+                    feature = "transport-direct-serial",
+                    feature = "transport-file"
+                ))
+            ))]
+            _ => unreachable!("no native MAVLink transports are enabled"),
         }
     }
 }
